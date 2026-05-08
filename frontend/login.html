@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediTrack - Login</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #f3f6fb;
+        font-family: Arial, sans-serif;
+      }
+
+      .card {
+        width: min(420px, 92vw);
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      h1 {
+        margin: 0 0 16px;
+      }
+
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      input,
+      select {
+        border: 1px solid #d1d5db;
+      }
+
+      button {
+        border: none;
+        cursor: pointer;
+        background: #2563eb;
+        color: #fff;
+      }
+
+      .secondary {
+        background: #4b5563;
+      }
+
+      .status {
+        min-height: 18px;
+        color: #6b7280;
+      }
+
+      .spinner-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.75);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid #dbeafe;
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="spinnerOverlay" class="spinner-overlay"><div class="spinner"></div></div>
+    <div class="card">
+      <h1>Login</h1>
+      <input id="email" type="email" placeholder="Email" />
+      <input id="password" type="password" placeholder="Password" />
+      <button id="loginBtn" type="button">Login</button>
+
+      <h1 style="font-size: 20px; margin-top: 18px">Quick Register</h1>
+      <input id="name" type="text" placeholder="Name" />
+      <input id="regEmail" type="email" placeholder="Email" />
+      <input id="regPassword" type="password" placeholder="Password" />
+      <select id="role">
+        <option value="user">User</option>
+        <option value="pharmacy">Pharmacy</option>
+      </select>
+      <button id="registerBtn" class="secondary" type="button">Register</button>
+      <p class="status" id="status"></p>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:5000/api";
+      const statusEl = document.getElementById("status");
+      const spinnerOverlay = document.getElementById("spinnerOverlay");
+
+      const setStatus = (text) => {
+        statusEl.textContent = text;
+      };
+
+      const setLoading = (isLoading) => {
+        spinnerOverlay.style.display = isLoading ? "flex" : "none";
+      };
+
+      const persistAuth = (payload) => {
+        localStorage.setItem("token", payload.token);
+        localStorage.setItem("user", JSON.stringify(payload.user));
+      };
+
+      const routeAfterLogin = (user) => {
+        if (user.role === "pharmacy") {
+          window.location.href = "./dashboard.html";
+          return;
+        }
+        window.location.href = "./index.html";
+      };
+
+      document.getElementById("loginBtn").addEventListener("click", async () => {
+        setLoading(true);
+        try {
+          const response = await fetch(API_BASE + "/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: document.getElementById("email").value.trim(),
+              password: document.getElementById("password").value,
+            }),
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.message || "Login failed.");
+          }
+          persistAuth(result.data);
+          routeAfterLogin(result.data.user);
+        } catch (error) {
+          setStatus(error.message);
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      document.getElementById("registerBtn").addEventListener("click", async () => {
+        setLoading(true);
+        try {
+          const response = await fetch(API_BASE + "/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: document.getElementById("name").value.trim(),
+              email: document.getElementById("regEmail").value.trim(),
+              password: document.getElementById("regPassword").value,
+              role: document.getElementById("role").value,
+            }),
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.message || "Registration failed.");
+          }
+          persistAuth(result.data);
+          routeAfterLogin(result.data.user);
+        } catch (error) {
+          setStatus(error.message);
+        } finally {
+          setLoading(false);
+        }
+      });
+    </script>
+  </body>
+</html>

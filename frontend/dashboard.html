@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediTrack - Pharmacy Dashboard</title>
+    <style>
+      :root {
+        --bg: #f3f6fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --danger: #dc2626;
+        --danger-hover: #b91c1c;
+        --success: #16a34a;
+        --warning: #d97706;
+        --border: #e5e7eb;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+      .navbar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .brand { font-size: 20px; font-weight: bold; }
+      .nav-right { display: flex; align-items: center; gap: 12px; }
+      .welcome { color: var(--muted); font-size: 14px; }
+      .cards-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        animation: fadeUp 0.35s ease;
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      h2 { margin-top: 0; margin-bottom: 12px; }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .form-grid .full { grid-column: 1 / -1; }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+      button {
+        border: none;
+        border-radius: 8px;
+        padding: 10px 14px;
+        color: #fff;
+        background: var(--primary);
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      button:hover { background: var(--primary-hover); }
+      .secondary { background: #4b5563; }
+      .secondary:hover { background: #374151; }
+      .danger { background: var(--danger); }
+      .danger:hover { background: var(--danger-hover); }
+      .status { min-height: 20px; margin-top: 10px; color: var(--muted); }
+      .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+      table { width: 100%; border-collapse: collapse; min-width: 720px; }
+      th, td {
+        text-align: left;
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        vertical-align: top;
+      }
+      th { background: #f9fafb; white-space: nowrap; }
+      .pill {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .in-stock { background: #dcfce7; color: #166534; }
+      .out-stock { background: #fee2e2; color: #991b1b; }
+      .empty-state {
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        padding: 24px 14px;
+        text-align: center;
+        color: var(--muted);
+        background: #fafbff;
+      }
+      .empty-state strong { color: #374151; display: block; margin-bottom: 6px; }
+      .spinner-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 999;
+      }
+      .spinner {
+        width: 44px;
+        height: 44px;
+        border: 4px solid #dbeafe;
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .toast-wrap {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 1000;
+      }
+      .toast {
+        min-width: 220px;
+        max-width: 360px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--primary);
+        border-radius: 10px;
+        padding: 10px 12px;
+        box-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
+        animation: toastIn 0.24s ease;
+      }
+      .toast.success { border-left-color: var(--success); }
+      .toast.error { border-left-color: var(--danger); }
+      .toast.info { border-left-color: var(--warning); }
+      @keyframes toastIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (max-width: 900px) {
+        .form-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 680px) {
+        .navbar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .nav-right {
+          width: 100%;
+          justify-content: space-between;
+          flex-wrap: wrap;
+        }
+        .toast-wrap {
+          right: 10px;
+          left: 10px;
+        }
+        .toast { max-width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="spinnerOverlay" class="spinner-overlay"><div class="spinner"></div></div>
+    <div id="toastWrap" class="toast-wrap"></div>
+
+    <div class="container">
+      <div class="navbar">
+        <div class="brand">MediTrack Pharmacy</div>
+        <div class="nav-right">
+          <span id="welcomeText" class="welcome"></span>
+          <button class="secondary" id="logoutBtn" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <div class="card">
+          <h2 id="formTitle">Add Medicine</h2>
+          <form id="medicineForm">
+            <div class="form-grid">
+              <input id="name" type="text" placeholder="Medicine name" required />
+              <input id="manufacturer" type="text" placeholder="Manufacturer" />
+              <input id="storeId" type="text" placeholder="Store ObjectId" required />
+              <input id="price" type="number" step="0.01" min="0" placeholder="Price" required />
+              <input id="inStock" type="text" placeholder="In stock? true/false" />
+              <input id="productUrl" class="full" type="text" placeholder="Product URL (optional)" />
+            </div>
+            <div class="btn-group" style="margin-top: 12px">
+              <button id="submitBtn" type="submit">Add Medicine</button>
+              <button id="cancelEditBtn" class="secondary" type="button" style="display: none">
+                Cancel Edit
+              </button>
+            </div>
+            <div id="status" class="status"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>My Medicine Inventory</h2>
+          <div id="inventoryContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:5000/api";
+      const token = localStorage.getItem("token");
+      const user = JSON.parse(localStorage.getItem("user") || "null");
+
+      if (!token || !user) window.location.href = "./login.html";
+      if (user && user.role !== "pharmacy") {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "./login.html";
+      }
+
+      const welcomeText = document.getElementById("welcomeText");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const medicineForm = document.getElementById("medicineForm");
+      const statusEl = document.getElementById("status");
+      const formTitle = document.getElementById("formTitle");
+      const submitBtn = document.getElementById("submitBtn");
+      const cancelEditBtn = document.getElementById("cancelEditBtn");
+      const inventoryContainer = document.getElementById("inventoryContainer");
+      const spinnerOverlay = document.getElementById("spinnerOverlay");
+      const toastWrap = document.getElementById("toastWrap");
+
+      const fields = {
+        name: document.getElementById("name"),
+        manufacturer: document.getElementById("manufacturer"),
+        storeId: document.getElementById("storeId"),
+        price: document.getElementById("price"),
+        inStock: document.getElementById("inStock"),
+        productUrl: document.getElementById("productUrl"),
+      };
+
+      let editingMedicineId = null;
+      let latestMedicines = [];
+      let loadingCount = 0;
+
+      const setLoading = (isLoading) => {
+        loadingCount += isLoading ? 1 : -1;
+        if (loadingCount < 0) loadingCount = 0;
+        spinnerOverlay.style.display = loadingCount > 0 ? "flex" : "none";
+      };
+
+      const showToast = (message, type = "success") => {
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        toastWrap.appendChild(toast);
+        setTimeout(() => toast.remove(), 2800);
+      };
+
+      const setStatus = (text, type = "") => {
+        statusEl.textContent = text;
+        statusEl.className = "status" + (type ? " " + type : "");
+      };
+
+      const authHeaders = () => ({
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      });
+
+      const resetForm = () => {
+        editingMedicineId = null;
+        medicineForm.reset();
+        fields.inStock.value = "true";
+        formTitle.textContent = "Add Medicine";
+        submitBtn.textContent = "Add Medicine";
+        cancelEditBtn.style.display = "none";
+      };
+
+      const parseBooleanInput = (value) => {
+        if (value === "" || value === null || value === undefined) return true;
+        return String(value).toLowerCase() !== "false";
+      };
+
+      const renderEmptyState = () => {
+        inventoryContainer.innerHTML = `
+          <div class="empty-state">
+            <strong>No medicines in your inventory yet.</strong>
+            Add your first medicine using the form above.
+          </div>
+        `;
+      };
+
+      const renderInventory = (medicines) => {
+        if (!Array.isArray(medicines) || medicines.length === 0) {
+          renderEmptyState();
+          return;
+        }
+
+        const rows = medicines
+          .map((medicine) => {
+            const firstPrice = medicine.prices && medicine.prices.length ? medicine.prices[0] : null;
+            const storeName = firstPrice && firstPrice.store ? firstPrice.store.name : "-";
+            const storeId = firstPrice && firstPrice.store ? firstPrice.store._id : "";
+            const priceValue = firstPrice ? firstPrice.price : "-";
+            const inStockClass = medicine.inStock ? "in-stock" : "out-stock";
+            const inStockText = medicine.inStock ? "In Stock" : "Out of Stock";
+
+            return `
+              <tr>
+                <td>${medicine.name || "-"}</td>
+                <td>${medicine.manufacturer || "-"}</td>
+                <td>${priceValue}</td>
+                <td>${storeName}</td>
+                <td><span class="pill ${inStockClass}">${inStockText}</span></td>
+                <td>
+                  <div class="btn-group">
+                    <button type="button" data-action="edit" data-id="${medicine._id}" data-store="${storeId}">Edit</button>
+                    <button type="button" class="danger" data-action="delete" data-id="${medicine._id}">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        inventoryContainer.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Manufacturer</th>
+                  <th>Price</th>
+                  <th>Store</th>
+                  <th>Stock</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryBody">${rows}</tbody>
+            </table>
+          </div>
+        `;
+      };
+
+      const fetchMyMedicines = async () => {
+        setLoading(true);
+        try {
+          const response = await fetch(API_BASE + "/medicines/my-medicines", { headers: authHeaders() });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || "Failed to fetch medicines.");
+          latestMedicines = Array.isArray(result.data) ? result.data : [];
+          renderInventory(latestMedicines);
+        } catch (error) {
+          latestMedicines = [];
+          renderEmptyState();
+          setStatus(error.message, "error");
+          showToast(error.message, "error");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      welcomeText.textContent = "Signed in as " + user.name + " (" + user.role + ")";
+
+      logoutBtn.addEventListener("click", () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "./login.html";
+      });
+
+      medicineForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setStatus("Saving...", "");
+
+        const payload = {
+          name: fields.name.value.trim(),
+          manufacturer: fields.manufacturer.value.trim(),
+          inStock: parseBooleanInput(fields.inStock.value.trim()),
+        };
+
+        const price = Number(fields.price.value);
+        if (!Number.isFinite(price) || price < 0) {
+          setStatus("Price must be a valid non-negative number.", "error");
+          showToast("Invalid price value.", "error");
+          return;
+        }
+
+        if (editingMedicineId) {
+          payload.price = price;
+          payload.storeId = fields.storeId.value.trim();
+        } else {
+          payload.prices = [{ store: fields.storeId.value.trim(), price, productUrl: fields.productUrl.value.trim() }];
+        }
+
+        setLoading(true);
+        try {
+          const endpoint = editingMedicineId ? API_BASE + "/medicines/" + editingMedicineId : API_BASE + "/medicines";
+          const method = editingMedicineId ? "PUT" : "POST";
+          const response = await fetch(endpoint, {
+            method,
+            headers: authHeaders(),
+            body: JSON.stringify(payload),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || "Operation failed.");
+
+          setStatus(result.message, "success");
+          showToast(result.message, "success");
+          resetForm();
+          await fetchMyMedicines();
+        } catch (error) {
+          setStatus(error.message, "error");
+          showToast(error.message, "error");
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      cancelEditBtn.addEventListener("click", () => {
+        resetForm();
+        showToast("Edit cancelled.", "info");
+      });
+
+      inventoryContainer.addEventListener("click", async (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+
+        const action = button.getAttribute("data-action");
+        const medicineId = button.getAttribute("data-id");
+        if (!medicineId) return;
+
+        if (action === "delete") {
+          if (!window.confirm("Delete this medicine?")) return;
+          setLoading(true);
+          try {
+            const response = await fetch(API_BASE + "/medicines/" + medicineId, {
+              method: "DELETE",
+              headers: authHeaders(),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || "Delete failed.");
+            showToast(result.message, "success");
+            await fetchMyMedicines();
+          } catch (error) {
+            showToast(error.message, "error");
+          } finally {
+            setLoading(false);
+          }
+        }
+
+        if (action === "edit") {
+          const selected = latestMedicines.find((item) => item._id === medicineId);
+          if (!selected) {
+            showToast("Medicine not found for editing.", "error");
+            return;
+          }
+
+          const firstPrice = selected.prices && selected.prices.length ? selected.prices[0] : null;
+          fields.name.value = selected.name || "";
+          fields.manufacturer.value = selected.manufacturer || "";
+          fields.storeId.value = (firstPrice && firstPrice.store && firstPrice.store._id) || button.getAttribute("data-store") || "";
+          fields.price.value = firstPrice ? firstPrice.price : "";
+          fields.inStock.value = selected.inStock ? "true" : "false";
+          fields.productUrl.value = "";
+
+          editingMedicineId = medicineId;
+          formTitle.textContent = "Edit Medicine";
+          submitBtn.textContent = "Update Medicine";
+          cancelEditBtn.style.display = "inline-block";
+          showToast("Edit mode enabled.", "info");
+        }
+      });
+
+      resetForm();
+      renderEmptyState();
+      fetchMyMedicines();
+    </script>
+  </body>
+</html>

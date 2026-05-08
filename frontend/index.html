@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediTrack - Medicine Price Search</title>
+    <style>
+      :root {
+        --bg: #f4f6fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --border: #e5e7eb;
+        --best-bg: #ecfdf5;
+        --best-text: #065f46;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+
+      .navbar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .brand {
+        font-weight: bold;
+        font-size: 18px;
+      }
+
+      .nav-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .nav-actions a {
+        text-decoration: none;
+        background: #111827;
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+        animation: fadeInUp 0.35s ease;
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        font-size: 24px;
+      }
+
+      .search-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .search-input-wrap {
+        position: relative;
+        flex: 1;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+      }
+
+      input[type="text"]:focus {
+        outline: 2px solid #93c5fd;
+        outline-offset: 1px;
+      }
+
+      .autocomplete-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
+        overflow: hidden;
+        z-index: 30;
+        display: none;
+        animation: dropdownIn 0.18s ease;
+      }
+
+      @keyframes dropdownIn {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .autocomplete-item {
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid var(--border);
+        background: #fff;
+        color: var(--text);
+        text-align: left;
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .autocomplete-item:last-child {
+        border-bottom: none;
+      }
+
+      .autocomplete-item:hover,
+      .autocomplete-item.active {
+        background: #eff6ff;
+      }
+
+      .autocomplete-empty,
+      .autocomplete-loading {
+        padding: 10px 12px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .match-highlight {
+        font-weight: bold;
+        color: #1d4ed8;
+      }
+
+      .pill-score {
+        font-size: 12px;
+        background: #eef2ff;
+        color: #3730a3;
+        padding: 3px 7px;
+        border-radius: 999px;
+      }
+
+      button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        background: var(--primary);
+        color: #fff;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--primary-hover);
+      }
+
+      .status {
+        color: var(--muted);
+        margin-bottom: 12px;
+        min-height: 18px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      thead {
+        background: #f9fafb;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .best-pill {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: var(--best-bg);
+        color: var(--best-text);
+        font-weight: bold;
+        font-size: 12px;
+      }
+
+      .best-row {
+        background: var(--best-bg);
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .empty-state {
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+
+      .map-section {
+        margin-top: 24px;
+      }
+
+      .trending-section {
+        margin-top: 20px;
+      }
+
+      .trending-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .trending-pill {
+        border: 1px solid var(--border);
+        background: #fff;
+        color: #111827;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .map-section h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      #map {
+        width: 100%;
+        height: 360px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #e5e7eb;
+      }
+
+      .spinner-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      }
+
+      .spinner {
+        width: 42px;
+        height: 42px;
+        border: 4px solid #dbeafe;
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 0.85s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .toast-wrap {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 1001;
+      }
+
+      .toast {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--primary);
+        padding: 10px 12px;
+        border-radius: 10px;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+        min-width: 220px;
+        max-width: 320px;
+      }
+
+      .toast.success {
+        border-left-color: #16a34a;
+      }
+
+      .toast.error {
+        border-left-color: #dc2626;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 12px;
+        }
+
+        .navbar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .search-row {
+          flex-direction: column;
+        }
+
+        th,
+        td {
+          white-space: nowrap;
+        }
+
+        .toast-wrap {
+          right: 8px;
+          left: 8px;
+        }
+
+        .toast {
+          max-width: 100%;
+        }
+      }
+    </style>
+    <!-- Replace YOUR_GOOGLE_MAPS_API_KEY with your Maps JavaScript API key -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
+  </head>
+  <body>
+    <div id="spinnerOverlay" class="spinner-overlay"><div class="spinner"></div></div>
+    <div id="toastWrap" class="toast-wrap"></div>
+    <div class="container">
+      <div class="navbar">
+        <div class="brand">MediTrack</div>
+        <div class="nav-actions">
+          <a href="./login.html">Login</a>
+          <a href="./dashboard.html">Pharmacy Dashboard</a>
+        </div>
+      </div>
+      <div class="card">
+        <h1>Medicine Price Comparison</h1>
+
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <input
+              id="medicineInput"
+              type="text"
+              placeholder="Enter medicine name (e.g. Paracetamol)"
+              autocomplete="off"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="suggestionsDropdown"
+              aria-autocomplete="list"
+            />
+            <div id="suggestionsDropdown" class="autocomplete-dropdown" role="listbox"></div>
+          </div>
+          <button id="searchButton" type="button">Search</button>
+        </div>
+
+        <div id="status" class="status"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Medicine Name</th>
+                <th>Price</th>
+                <th>Distance</th>
+                <th>Store Name</th>
+                <th>Best Option</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr>
+                <td class="empty" colspan="5">Search for a medicine to view results.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="map-section">
+          <h2>Stores near you</h2>
+          <div id="map" aria-label="Map of stores"></div>
+        </div>
+
+        <div class="trending-section">
+          <h2>Trending Medicines</h2>
+          <div id="trendingList" class="trending-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
